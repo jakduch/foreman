@@ -222,6 +222,7 @@ Foreman::Application.routes.draw do
           resources :ssh_keys, :only => [:index, :show, :create, :destroy]
           resources :personal_access_tokens, :only => [:index, :show, :create, :destroy] do
             delete :purge, :on => :member
+            delete :inactive, :action => :destroy_inactive, :on => :collection
           end
           resources :table_preferences, :only => [:index, :create, :destroy, :show, :update]
           resources :mail_notifications, :only => [:create, :destroy, :update]

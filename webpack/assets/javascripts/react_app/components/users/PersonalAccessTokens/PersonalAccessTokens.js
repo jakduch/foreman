@@ -4,6 +4,7 @@ import { Icon } from '@patternfly/react-core';
 import { KeyIcon } from '@patternfly/react-icons';
 import PropTypes from 'prop-types';
 import {
+  clearInactivePersonalAccessTokens as clearInactivePersonalAccessTokensAction,
   clearNewPersonalAccessToken,
   deletePersonalAccessToken as deletePersonalAccessTokenAction,
   getPersonalAccessTokens,
@@ -58,6 +59,21 @@ const PersonalAccessTokens = ({ url, canCreate }) => {
     );
   };
 
+  const boundClearInactivePersonalAccessTokens = () => {
+    dispatch(
+      openConfirmModal({
+        title: __('Clear inactive tokens'),
+        message: __(
+          'Permanently delete all revoked and expired personal access tokens for this user?'
+        ),
+        confirmButtonText: __('Clear'),
+        isWarning: true,
+        onConfirm: () =>
+          dispatch(clearInactivePersonalAccessTokensAction({ url })),
+      })
+    );
+  };
+
   return (
     <Fragment>
       <NewPersonalAccessToken
@@ -77,6 +93,7 @@ const PersonalAccessTokens = ({ url, canCreate }) => {
             title={__('Inactive Personal Access Tokens')}
             tokens={tokens.filter(token => !token['active?'])}
             deletePersonalAccessToken={boundDeletePersonalAccessToken}
+            onClearInactive={boundClearInactivePersonalAccessTokens}
             deletable
           />
         </Fragment>

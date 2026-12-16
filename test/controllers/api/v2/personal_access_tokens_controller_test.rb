@@ -65,6 +65,24 @@ class Api::V2::PersonalAccessTokensControllerTest < ActionController::TestCase
     assert_response :success
   end
 
+  test "should destroy inactive personal_access_tokens for the user" do
+    revoked = FactoryBot.create(:personal_access_token, :user => @user, :revoked => true)
+    expired = FactoryBot.create(:personal_access_token, :user => @user)
+    expired.update_column(:expires_at, 1.hour.ago)
+    other_user_token = FactoryBot.create(:personal_access_token, :revoked => true)
+
+    assert_difference('PersonalAccessToken.count', -2) do
+      delete :destroy_inactive, params: { :user_id => @user.id }
+    end
+
+    assert_response :success
+    assert_equal 2, ActiveSupport::JSON.decode(@response.body)['destroyed']
+    assert PersonalAccessToken.exists?(@personal_access_token.id)
+    assert PersonalAccessToken.exists?(other_user_token.id)
+    refute PersonalAccessToken.exists?(revoked.id)
+    refute PersonalAccessToken.exists?(expired.id)
+  end
+
   test "should not purge active personal_access_token" do
     assert_no_difference('PersonalAccessToken.count') do
       delete :purge, params: { :id => @personal_access_token.to_param, :user_id => @user.id }
@@ -81,6 +99,20 @@ class Api::V2::PersonalAccessTokensControllerTest < ActionController::TestCase
       delete :destroy, params: { id: @personal_access_token.to_param, user_id: @user.id }, session: set_session_user(@user)
       assert_response :success
       assert @personal_access_token.reload.revoked?
+    end
+
+    it 'allows to delete his inactive tokens' do
+      revoked = FactoryBot.create(:personal_access_token, :user => @user, :revoked => true)
+      setup_user('edit', 'users', nil, @user)
+      setup_user('revoke', 'personal_access_tokens', nil, @user)
+
+      assert_difference('PersonalAccessToken.count', -1) do
+        delete :destroy_inactive, params: { user_id: @user.id }, session: set_session_user(@user)
+      end
+
+      assert_response :success
+      assert PersonalAccessToken.exists?(@personal_access_token.id)
+      refute PersonalAccessToken.exists?(revoked.id)
     end
 
     it 'allows to purge his inactive token' do
