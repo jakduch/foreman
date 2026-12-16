@@ -60,11 +60,20 @@ module Api
         end
       end
 
+      api :DELETE, "/users/:user_id/personal_access_tokens/inactive", N_("Permanently delete all inactive Personal Access Tokens for a user")
+      param :user_id, String, :desc => N_("ID of the user"), :required => true
+
+      def destroy_inactive
+        tokens = resource_scope.inactive.to_a
+        tokens.each(&:destroy!)
+        render :json => { :destroyed => tokens.size }
+      end
+
       private
 
       def action_permission
         case params[:action]
-        when 'destroy', 'purge'
+        when 'destroy', 'purge', 'destroy_inactive'
           'revoke'
         else
           super
